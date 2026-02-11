@@ -1,54 +1,169 @@
 package com.wallet.ui;
 
 import com.wallet.application.WalletClient;
-import com.wallet.shared.Result;
 import com.wallet.infrastructure.MockWalletClient;
+import com.wallet.shared.Result;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.Arrays;
 
 public class LoginPanel extends JPanel {
-    public interface Listener { void onLoggedIn(); }
-    private final WalletClient client; private final Listener listener;
-    private JComboBox<String> cmbUsers; private JPasswordField txtPin; private JButton btnLogin;
+    public interface Listener {
+        void onLoggedIn();
+    }
 
-    public LoginPanel(WalletClient client, Listener listener) { this.client = client; this.listener = listener; init(); }
+    private final WalletClient client;
+    private final Listener listener;
+    private JComboBox<String> cmbUsers;
+    private JPasswordField txtPin;
+    private JButton btnLogin;
+
+    public LoginPanel(WalletClient client, Listener listener) {
+        this.client = client;
+        this.listener = listener;
+        init();
+    }
+
     private void init() {
         setLayout(new BorderLayout());
-        JPanel header = new JPanel(); header.setBackground(AppTheme.PRIMARY); header.setBorder(BorderFactory.createEmptyBorder(8,16,8,16));
-        JLabel title = new JLabel("Authentification"); title.setFont(new Font("Segoe UI", Font.BOLD, 24)); title.setForeground(Color.WHITE);
-        header.add(title); add(header, BorderLayout.NORTH);
+        setBackground(AppTheme.BACKGROUND);
 
-        JPanel wrapper = new JPanel(new GridBagLayout()); wrapper.setOpaque(false);
-        GridBagConstraints wc = new GridBagConstraints(); wc.gridx = 0; wc.gridy = 0; wc.anchor = GridBagConstraints.CENTER; wc.insets = new Insets(32,0,32,0); wc.weightx = 1; wc.weighty = 1;
+        // Header simple
+        JPanel header = new JPanel();
+        header.setBackground(AppTheme.PRIMARY);
+        header.setBorder(new EmptyBorder(20, 20, 20, 20));
+        
+        JLabel title = new JLabel("Porte-monnaie Électronique");
+        title.setIcon(IconFactory.createCardIcon(28, Color.WHITE));
+        title.setFont(AppTheme.FONT_TITLE);
+        title.setForeground(Color.WHITE);
+        header.add(title);
+        
+        add(header, BorderLayout.NORTH);
 
-        JPanel card = new JPanel(new GridBagLayout()); card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(224, 224, 224)),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
-
-        GridBagConstraints c = new GridBagConstraints(); c.insets = new Insets(6,6,6,6); c.anchor = GridBagConstraints.WEST; c.fill = GridBagConstraints.HORIZONTAL;
-
-        c.gridx = 0; c.gridy = 0; card.add(new JLabel("Utilisateur"), c);
-        c.gridx = 1; c.gridy = 0; cmbUsers = new JComboBox<>(); populateUsers(); cmbUsers.setPreferredSize(new Dimension(240, 32)); card.add(cmbUsers, c);
-
-        c.gridx = 0; c.gridy = 1; card.add(new JLabel("PIN"), c);
-        c.gridx = 1; c.gridy = 1; txtPin = new JPasswordField(); txtPin.setPreferredSize(new Dimension(240, 32)); card.add(txtPin, c);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0)); actions.setOpaque(false);
-        btnLogin = new JButton("Se connecter"); btnLogin.setOpaque(true); btnLogin.setContentAreaFilled(true); btnLogin.setBorderPainted(false);
-        btnLogin.setBackground(new Color(76,175,80)); btnLogin.setForeground(Color.WHITE);
-        actions.add(btnLogin);
-
-        c.gridx = 0; c.gridy = 2; c.gridwidth = 2; card.add(actions, c);
-
-        wrapper.add(card, wc);
-        add(wrapper, BorderLayout.CENTER);
-
+        // Formulaire centré avec GridBagLayout pour un meilleur contrôle
+        JPanel centerWrapper = new JPanel(new GridBagLayout());
+        centerWrapper.setOpaque(false);
+        
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(AppTheme.BORDER, 1),
+            new EmptyBorder(40, 50, 40, 50)
+        ));
+        
+        // Titre du formulaire
+        JLabel formTitle = new JLabel("Connexion");
+        formTitle.setFont(AppTheme.FONT_HEADING);
+        formTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        formPanel.add(formTitle);
+        
+        formPanel.add(Box.createVerticalStrut(30));
+        
+        // Utilisateur
+        JLabel lblUser = new JLabel("Utilisateur");
+        lblUser.setFont(AppTheme.FONT_BODY_BOLD);
+        lblUser.setAlignmentX(Component.CENTER_ALIGNMENT);
+        formPanel.add(lblUser);
+        
+        formPanel.add(Box.createVerticalStrut(8));
+        
+        cmbUsers = new JComboBox<>();
+        AppTheme.styleComboBox(cmbUsers);
+        cmbUsers.setMaximumSize(new Dimension(320, 40));
+        cmbUsers.setPreferredSize(new Dimension(320, 40));
+        cmbUsers.setAlignmentX(Component.CENTER_ALIGNMENT);
+        populateUsers();
+        formPanel.add(cmbUsers);
+        
+        formPanel.add(Box.createVerticalStrut(20));
+        
+        // PIN
+        JLabel lblPin = new JLabel("Code PIN");
+        lblPin.setFont(AppTheme.FONT_BODY_BOLD);
+        lblPin.setAlignmentX(Component.CENTER_ALIGNMENT);
+        formPanel.add(lblPin);
+        
+        formPanel.add(Box.createVerticalStrut(8));
+        
+        txtPin = new JPasswordField();
+        AppTheme.styleTextField(txtPin);
+        txtPin.setMaximumSize(new Dimension(320, 40));
+        txtPin.setPreferredSize(new Dimension(320, 40));
+        txtPin.setAlignmentX(Component.CENTER_ALIGNMENT);
+        txtPin.addActionListener(e -> performLogin());
+        formPanel.add(txtPin);
+        
+        formPanel.add(Box.createVerticalStrut(30));
+        
+        // Bouton de connexion - utilise la méthode helper du thème
+        btnLogin = AppTheme.createButton("Se connecter", AppTheme.PRIMARY, AppTheme.PRIMARY_HOVER);
+        btnLogin.setPreferredSize(new Dimension(320, 45));
+        btnLogin.setMaximumSize(new Dimension(320, 45));
+        btnLogin.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnLogin.addActionListener(e -> performLogin());
-        JRootPane rp = SwingUtilities.getRootPane(this); if (rp != null) rp.setDefaultButton(btnLogin);
+        formPanel.add(btnLogin);
+        
+        formPanel.add(Box.createVerticalStrut(15));
+        
+        // Astuce
+        JLabel hint = new JLabel(getHintText());
+        hint.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+        hint.setForeground(AppTheme.TEXT_SECONDARY);
+        hint.setAlignmentX(Component.CENTER_ALIGNMENT);
+        formPanel.add(hint);
+        
+        centerWrapper.add(formPanel);
+        add(centerWrapper, BorderLayout.CENTER);
     }
-    private void populateUsers() { if (client instanceof MockWalletClient) { String[] names = ((MockWalletClient)client).usernames(); Arrays.sort(names); for (String n : names) cmbUsers.addItem(n);} else { cmbUsers.addItem("carte"); } }
-    private void performLogin() { String u = (String)cmbUsers.getSelectedItem(); String p = new String(txtPin.getPassword()); Result<Void> r = client.login(u,p); if (r.isOk()) { listener.onLoggedIn(); } else { JOptionPane.showMessageDialog(this, r.error(), "Erreur", JOptionPane.ERROR_MESSAGE); } }
+
+    private void populateUsers() {
+        if (client instanceof MockWalletClient) {
+            String[] names = ((MockWalletClient) client).usernames();
+            Arrays.sort(names);
+            for (String n : names) {
+                cmbUsers.addItem(n);
+            }
+        } else {
+            cmbUsers.addItem("Carte à puce");
+        }
+    }
+
+    private String getHintText() {
+    if (client instanceof MockWalletClient) {
+        return "→ Votre porte-monnaie électronique";
+    }
+    return "• Insérez votre carte et entrez votre PIN";
+}
+
+    private void performLogin() {
+        String u = (String) cmbUsers.getSelectedItem();
+        String p = new String(txtPin.getPassword());
+        
+        Result<Void> r = client.login(u, p);
+        
+        if (r.isOk()) {
+            txtPin.setText("");
+            listener.onLoggedIn();
+        } else {
+            JOptionPane.showMessageDialog(
+                this,
+                r.error(),
+                "Erreur de connexion",
+                JOptionPane.ERROR_MESSAGE
+            );
+            txtPin.setText("");
+            txtPin.requestFocus();
+        }
+    }
+
+    public void resetForm() {
+        txtPin.setText("");
+        if (cmbUsers.getItemCount() > 0) {
+            cmbUsers.setSelectedIndex(0);
+        }
+    }
 }
